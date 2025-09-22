@@ -1,31 +1,49 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { User } from "lucide-react";
-import EmployeesTable from "../Employees/emloyee";
+import StudentTable from "../Students/Students";
+import api from "../utils/apiHandler";
+import { clearAuthData, getUser } from "../utils/authHelper";
 
 export default function Dashboard() {
   const navigate = useNavigate();
 
-  const [user, setUser] = useState({
-    name: "Nandu Vallakati",
-    email: "nanduvallakati@example.com",
-    profilePhoto: null,
-  });
+  const [user, setUser] = useState(null);
+  console.log("user", user);
 
   const [activeModule, setActiveModule] = useState("home"); // track current module
   const [employees, setEmployees] = useState([]);
+  //   console.log(employees);
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+
+ 
+  const getStudents = async () => {
+    try {
+      const res = await api.get("/users/student");
+      console.log("res", res);
+      setEmployees(res.data.data);
+    } catch (error) {
+      console.log("Error", error);
+    }
+  };
 
   // Fetch employee data only when Employees module is active
   useEffect(() => {
-    if (activeModule === "employees") {
-      fetch("https://your-backend.com/api/employees")
-        .then((res) => res.json())
-        .then((data) => setEmployees(data))
-        .catch((err) => console.error(err));
-    }
-  }, [activeModule]);
+    getStudents();
+  }, []);
 
+   if (!user) {
+    return <p>Loading...</p>; // or redirect to login if not found
+  }
+
+  
   const handleLogout = () => {
+    clearAuthData();
     navigate("/login");
   };
 
@@ -34,9 +52,9 @@ export default function Dashboard() {
       {/* Sidebar */}
       <aside className="w-64 bg-white/90 backdrop-blur-md shadow-lg flex flex-col p-6">
         <div className="flex items-center space-x-4 mb-6">
-          {user.profilePhoto ? (
+          {/* {user.profilePhoto ? (
             <img
-              src={user.profilePhoto}
+            //   src={user.profilePhoto}
               alt="Profile"
               className="w-12 h-12 rounded-full object-cover border border-gray-300"
             />
@@ -44,7 +62,7 @@ export default function Dashboard() {
             <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-400">
               <User size={24} />
             </div>
-          )}
+          )} */}
           <div>
             <h3 className="text-gray-800 font-semibold">{user.name}</h3>
             <p className="text-gray-500 text-sm">{user.email}</p>
@@ -58,7 +76,7 @@ export default function Dashboard() {
               activeModule === "employees" ? "font-bold text-blue-500" : ""
             }`}
           >
-            Employees
+            Students
           </button>
           <button
             onClick={handleLogout}
@@ -102,7 +120,7 @@ export default function Dashboard() {
         {activeModule === "employees" && (
           <div className="bg-white rounded-2xl shadow-md p-6">
             <h2 className="text-xl font-bold text-gray-800 mb-4">Employees</h2>
-            <EmployeesTable employees={employees} />
+            <StudentTable employees={employees} />
           </div>
         )}
       </main>

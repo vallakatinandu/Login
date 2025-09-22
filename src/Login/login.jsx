@@ -2,6 +2,8 @@ import { Mail, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
+import api from "../utils/apiHandler";
+import { setAuthData } from "../utils/authHelper";
 
 // ✅ Validation Schema
 const LoginSchema = Yup.object().shape({
@@ -25,10 +27,26 @@ export default function Login() {
 
         <Formik
           initialValues={{ email: "", password: "" }}
-          //   validationSchema={LoginSchema}
-          onSubmit={(values) => {
+          validationSchema={LoginSchema}
+          onSubmit={async (values) => {
+            const payload = {
+              email: values.email,
+              password: values.password,
+            };
+
+            try {
+              const res = await api.post("/student/login", payload);
+              //   debugger
+              if (res.data.token) {
+                setAuthData(res.data.token, res.data.data); // ✅ save token + user (no password)
+              }
+              alert(res.data.message);
+              console.log("res", res);
+              navigate("/dashboard");
+            } catch (error) {
+              console.log("error", error);
+            }
             console.log("Login Data:", values);
-            
           }}
         >
           {({ errors, touched }) => (
@@ -96,7 +114,7 @@ export default function Login() {
                 type="submit"
                 className="w-full bg-gradient-to-r from-blue-400 to-purple-400 text-white py-2 rounded-lg 
                            font-semibold shadow-md hover:opacity-90 transition"
-                           onClick={navigate("/dashboard")}
+                // onClick={navigate("/dashboard")}
               >
                 Login
               </button>
